@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filctoll</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1b1d21; --muted: #646a73; --line: #e3e6ea;
+    --present: #2e7d32; --absent: #c62828; --excused: #1565c0; --neutral: #8a8f96; --warn: #ef6c00;
+    --accent: #3b5bdb; --chip: #eef1f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121417; --card: #1b1e22; --text: #e8eaed; --muted: #9aa0a8; --line: #2c3036;
+      --present: #66bb6a; --absent: #ef5350; --excused: #64b5f6; --neutral: #8a8f96; --warn: #ffa726;
+      --accent: #8ea2ff; --chip: #262a30;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 20px 24px 8px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; max-width: 1200px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 22px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  a.btn, button.btn { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-decoration: none; cursor: pointer; }
+  a.btn:hover, button.btn:hover { border-color: var(--accent); }
+  main { max-width: 1200px; margin: 0 auto; padding: 8px 24px 40px; }
+  .banner { display: none; margin: 8px 0; padding: 10px 14px; border-radius: 8px; background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--text); border: 1px solid var(--warn); }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin: 12px 0 16px; }
+  .tab { font: inherit; background: none; border: none; color: var(--muted); padding: 8px 14px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  .totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .tile .n { font-size: 26px; font-weight: 650; }
+  .tile .l { color: var(--muted); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 2px; font-size: 15px; }
+  .chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--chip); color: var(--muted); margin-right: 6px; }
+  .chip.ok { color: var(--present); } .chip.bad { color: var(--absent); } .chip.warn { color: var(--warn); }
+  .bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--chip); margin: 10px 0 8px; }
+  .bar span { display: block; height: 100%; }
+  .counts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+  .remaining { margin-top: 8px; font-size: 14px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  select, input[type=search] { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+  input[type=search] { min-width: 220px; }
+  label.check { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; background: var(--chip); }
+  tr:last-child td { border-bottom: none; }
+  td.status { white-space: nowrap; }
+  td.note { color: var(--muted); font-size: 13px; }
+  .empty { color: var(--muted); padding: 24px 0; }
+  .tablewrap { overflow-x: auto; }
+  .pair { display: none; max-width: 520px; margin: 48px auto; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 28px 24px; }
+  .pair h2 { margin: 0 0 8px; font-size: 19px; }
+  .pair p { color: var(--muted); margin: 6px 0; }
+  .card.link { cursor: pointer; } .card.link:hover { border-color: var(--accent); }
+  td.status select { font: inherit; font-size: 13px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); max-width: 220px; }
+  td.status select.unconfirmed { border-color: var(--warn); }
+  .calhead { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .calhead h2 { margin: 0; font-size: 18px; min-width: 170px; text-align: center; }
+  .calsum { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .callayout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .cal .wd { text-align: center; color: var(--muted); font-size: 12px; padding: 2px 0; }
+  .day { background: var(--card); border: 1px solid var(--line); border-radius: 8px; min-height: 96px; padding: 4px 5px; cursor: pointer; overflow: hidden; }
+  .day:hover { border-color: var(--accent); }
+  .day.blank { background: transparent; border-color: transparent; cursor: default; }
+  .day.today .num { background: var(--accent); color: var(--card); }
+  .day.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .day .num { display: inline-block; font-size: 12px; font-weight: 600; min-width: 20px; padding: 0 5px; border-radius: 99px; text-align: center; margin-bottom: 2px; }
+  .ev { font-size: 11.5px; line-height: 1.3; padding: 1px 4px; margin-top: 2px; border-radius: 4px; border-left: 3px solid; background: var(--chip); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev.open { border-left-style: dashed; background: transparent; outline: 1px dashed var(--line); }
+  .ev .t { color: var(--muted); margin-right: 3px; }
+  .more { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .daypanel { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; position: sticky; top: 12px; }
+  .daypanel h3 { margin: 0 0 8px; font-size: 15px; }
+  .dayitem { padding: 10px 0; border-top: 1px solid var(--line); }
+  .dayitem:first-of-type { border-top: none; }
+  .dayitem .ttl { font-weight: 600; font-size: 14px; }
+  .dayitem .sub { margin-bottom: 6px; }
+  .dayitem .status { display: block; padding: 0; border: none; }
+  @media (max-width: 900px) { .callayout { grid-template-columns: 1fr; } .daypanel { position: static; } }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  @media (max-width: 600px) { header, main { padding-left: 16px; padding-right: 16px; } .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Filctoll</h1>
+    <div class="sub" id="meta">Betöltés…</div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="refresh">Frissítés</button>
+    <a class="btn" href="hianyzasok.csv">Táblázat (.csv)</a>
+    <a class="btn" href="mentes.json">Mentés (.json)</a>
+  </div>
+</header>
+<main>
+  <div class="banner" id="offline">A telefon most nem érhető el. Ellenőrizd, hogy az appban be van-e kapcsolva a PC-s nézet, és ugyanazon a Wi-Fi-n vagytok-e. Az oldal utoljára betöltött adatait látod.</div>
+  <div class="pair" id="pending">
+    <h2>Engedélyezd ezt a PC-t a telefonon</h2>
+    <p>A telefonon, a Filctoll appban megjelent egy kérdés: koppints az <strong>Engedélyezés</strong> gombra.</p>
+    <p>Ha nem látod, nyisd meg az appot. Ezt csak egyszer kell megtenned ezen a gépen.</p>
+  </div>
+  <div class="pair" id="rejected">
+    <h2>A hozzáférést elutasították</h2>
+    <p>Ha mégis szeretnéd, kapcsold ki és be a PC-s nézetet a telefonon, majd töltsd újra ezt az oldalt.</p>
+  </div>
+  <div id="app" hidden>
+  <nav class="tabs">
+    <button class="tab active" data-tab="subjects">Tárgyak</button>
+    <button class="tab" data-tab="calendar">Naptár</button>
+    <button class="tab" data-tab="sessions">Órák</button>
+  </nav>
+
+  <section id="calendar" hidden>
+    <div class="calhead">
+      <button class="btn" id="calPrev" title="Előző hónap">‹</button>
+      <h2 id="calTitle"></h2>
+      <button class="btn" id="calNext" title="Következő hónap">›</button>
+      <button class="btn" id="calToday">Ma</button>
+    </div>
+    <p class="calsum" id="calSum"></p>
+    <div class="callayout">
+      <div class="cal" id="calGrid"></div>
+      <aside class="daypanel">
+        <h3 id="dayTitle"></h3>
+        <div id="dayList"></div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="subjects">
+    <div class="totals" id="totals"></div>
+    <div class="filters" id="typeFilter"></div>
+    <div class="grid" id="subjectGrid"></div>
+  </section>
+
+  <section id="sessions" hidden>
+    <div class="filters">
+      <input type="search" id="q" placeholder="Keresés (tárgy, helyszín)…">
+      <select id="fSubject"><option value="">Minden tárgy</option></select>
+      <select id="fStatus">
+        <option value="">Minden állapot</option>
+        <option value="ABSENT">Hiányzás</option>
+        <option value="PRESENT">Jelen</option>
+        <option value="EXCUSED">Igazolt hiányzás</option>
+        <option value="CANCELLED">Elmaradt</option>
+        <option value="UNDECIDED">Jelöletlen</option>
+        <option value="UNCONFIRMED">Megerősítésre vár</option>
+        <option value="PENDING">Még nem volt</option>
+      </select>
+      <label class="check"><input type="checkbox" id="fPast" checked> Csak a lezajlott órák</label>
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Dátum</th><th>Idő</th><th>Tárgy</th><th>Helyszín</th><th>Állapot</th><th>Megjegyzés</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="rowsEmpty" hidden>Nincs a szűrésnek megfelelő óra.</div>
+  </section>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  const COLORS = { PRESENT: "var(--present)", ABSENT: "var(--absent)", EXCUSED: "var(--excused)", CANCELLED: "var(--neutral)", UNDECIDED: "var(--warn)", PENDING: "var(--neutral)" };
+  const $ = (id) => document.getElementById(id);
+  let data = null;
+  let typeSel = new Set();
+
+  const dateFmt = new Intl.DateTimeFormat("hu-HU", { year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" });
+  const timeFmt = new Intl.DateTimeFormat("hu-HU", { hour: "2-digit", minute: "2-digit" });
+  const fullFmt = new Intl.DateTimeFormat("hu-HU", { year: "numeric", month: "long", day: "numeric" });
+
+  function el(tag, attrs, ...children) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === "class") e.className = v; else if (k === "style") e.style.cssText = v; else e.setAttribute(k, v);
+    }
+    for (const c of children) if (c != null) e.append(c instanceof Node ? c : String(c));
+    return e;
+  }
+
+  // "ok" | "pending" | "rejected": a PC-t jóvá kell hagyni a telefonon.
+  let access = null;
+  let pollTimer = null;
+
+  function showAccess(a) {
+    access = a;
+    $("pending").style.display = a === "pending" ? "block" : "none";
+    $("rejected").style.display = a === "rejected" ? "block" : "none";
+    $("app").hidden = a !== "ok";
+    document.querySelector(".actions").style.visibility = a === "ok" ? "" : "hidden";
+    // Jóváhagyásra várva gyakrabban kérdezünk rá, hogy azonnal betöltsön.
+    clearInterval(pollTimer);
+    if (a !== "rejected") pollTimer = setInterval(load, a === "pending" ? 2000 : 30000);
+  }
+
+  async function load() {
+    try {
+      const r = await fetch("data.json", { cache: "no-store" });
+      $("offline").style.display = "none";
+      if (r.status === 401) { if (access !== "pending") showAccess("pending"); return; }
+      if (r.status === 403) { showAccess("rejected"); return; }
+      if (!r.ok) throw new Error(r.status);
+      data = await r.json();
+      if (access !== "ok") showAccess("ok");
+      render();
+    } catch (e) {
+      $("offline").style.display = "block";
+    }
+  }
+
+  let toastTimer = null;
+  function toast(text) {
+    $("toast").textContent = text;
+    $("toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("toast").classList.remove("show"), 2000);
+  }
+
+  async function setAttendance(id, status) {
+    try {
+      const r = await fetch("attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Filctoll": "1" },
+        body: JSON.stringify({ id, status }),
+      });
+      const j = await r.json().catch(() => ({}));
+      toast(r.ok ? "Mentve" : (j.message || "Nem sikerült menteni"));
+    } catch (e) {
+      toast("A telefon nem érhető el – nem mentettük");
+    }
+    load();
+  }
+
+  const CHOICES = [["PRESENT", "Jelen"], ["ABSENT", "Hiányzás"], ["EXCUSED", "Igazolt hiányzás"], ["CANCELLED", "Elmaradt"]];
+
+  function statusCell(x) {
+    const td = el("td", { class: "status" },
+      el("span", { class: "dot", style: "background:" + (COLORS[x.status] || COLORS.PENDING) }));
+    if (x.begin > Date.now()) { td.append(x.statusLabel); return td; }
+    // Az első lehetőség a jelenlegi, meg nem erősített állapot (vagy a megerősítés törlése).
+    const first = x.confirmed ? "↺ Megerősítés törlése" : x.statusLabel + " – nincs megerősítve";
+    const sel = el("select", { class: x.confirmed ? "" : "unconfirmed", title: "Jelenlét módosítása" },
+      el("option", { value: "" }, first),
+      ...CHOICES.map(([v, l]) => el("option", { value: v }, l)));
+    sel.value = x.confirmedStatus || "";
+    sel.addEventListener("change", () => { sel.blur(); sel.disabled = true; setAttendance(x.id, sel.value || null); });
+    td.append(sel);
+    return td;
+  }
+
+  function render() {
+    $("meta").textContent = "Frissítve: " + timeFmt.format(new Date(data.generatedAt)) +
+      " · Statisztika " + fullFmt.format(new Date(data.historyFrom)) + " óta · app " + data.version;
+    renderTotals();
+    renderTypeFilter();
+    renderSubjects();
+    renderSubjectOptions();
+    // Ne zárjuk be a lenyíló listát, ha épp jelöl valamit (az automatikus frissítés újrarajzolna).
+    const busy = document.activeElement && document.activeElement.closest && document.activeElement.closest("#rows, #dayList");
+    if (!busy) { renderRows(); renderCalendar(); }
+  }
+
+  // ---- Naptár: havi rács a napok óráival, mellette a kiválasztott nap órái (jelölhetők) ----
+  const MONTHS = ["január", "február", "március", "április", "május", "június", "július", "augusztus", "szeptember", "október", "november", "december"];
+  const WEEKDAYS = ["H", "K", "Sze", "Cs", "P", "Szo", "V"];
+  const dayKey = (d) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  let calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  let selDay = startOfDay(new Date());
+
+  function byDay() {
+    const m = new Map();
+    for (const s of data.sessions) {
+      const k = dayKey(new Date(s.begin));
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(s);
+    }
+    for (const list of m.values()) list.sort((a, b) => a.begin - b.begin);
+    return m;
+  }
+
+  function renderCalendar() {
+    const days = byDay();
+    const y = calMonth.getFullYear(), mo = calMonth.getMonth();
+    $("calTitle").textContent = y + ". " + MONTHS[mo];
+    const today = dayKey(new Date());
+
+    // Havi összesítő a lezajlott, nem elmaradt órákról.
+    const now = Date.now();
+    const past = data.sessions.filter((s) => { const d = new Date(s.begin); return d.getFullYear() === y && d.getMonth() === mo && s.end <= now && s.status !== "CANCELLED"; });
+    const n = (st) => past.filter((s) => s.status === st).length;
+    const parts = [n("PRESENT") + " jelen", n("ABSENT") + " hiányzás"];
+    if (n("EXCUSED")) parts.push(n("EXCUSED") + " igazolt");
+    if (n("UNDECIDED")) parts.push(n("UNDECIDED") + " jelöletlen");
+    $("calSum").textContent = past.length ? "Ebben a hónapban: " + parts.join(" · ") : "Ebben a hónapban még nincs lezajlott óra.";
+
+    const cells = WEEKDAYS.map((w) => el("div", { class: "wd" }, w));
+    const offset = (new Date(y, mo, 1).getDay() + 6) % 7; // hétfő = 0
+    const length = new Date(y, mo + 1, 0).getDate();
+    for (let i = 0; i < offset; i++) cells.push(el("div", { class: "day blank" }));
+    for (let d = 1; d <= length; d++) {
+      const date = new Date(y, mo, d);
+      const k = dayKey(date);
+      const list = days.get(k) || [];
+      const cls = "day" + (k === today ? " today" : "") + (k === dayKey(selDay) ? " sel" : "");
+      const shown = list.slice(0, 4).map((s) =>
+        el("div", { class: "ev" + (s.confirmed || s.status === "PENDING" ? "" : " open"),
+                    style: "border-left-color:" + (COLORS[s.status] || COLORS.PENDING),
+                    title: timeFmt.format(new Date(s.begin)) + " " + s.title + " – " + s.statusLabel },
+          el("span", { class: "t" }, timeFmt.format(new Date(s.begin))), s.title));
+      const cell = el("div", { class: cls }, el("span", { class: "num" }, d), ...shown,
+        list.length > 4 ? el("div", { class: "more" }, "+" + (list.length - 4) + " további") : null);
+      cell.addEventListener("click", () => { selDay = date; renderCalendar(); });
+      cells.push(cell);
+    }
+    $("calGrid").replaceChildren(...cells);
+    renderDay(days.get(dayKey(selDay)) || []);
+  }
+
+  function renderDay(list) {
+    $("dayTitle").textContent = selDay.getFullYear() + ". " + MONTHS[selDay.getMonth()] + " " + selDay.getDate() + "., " +
+      new Intl.DateTimeFormat("hu-HU", { weekday: "long" }).format(selDay);
+    if (!list.length) { $("dayList").replaceChildren(el("div", { class: "empty" }, "Ezen a napon nincs órád.")); return; }
+    $("dayList").replaceChildren(...list.map((x) => {
+      const status = statusCell(x);
+      return el("div", { class: "dayitem" },
+        el("div", { class: "ttl" }, x.title),
+        el("div", { class: "sub" }, timeFmt.format(new Date(x.begin)) + "–" + timeFmt.format(new Date(x.end)) +
+          (x.location ? " · " + x.location : "") + " · " + x.type),
+        status,
+        x.note ? el("div", { class: "sub", style: "margin-top:4px" }, x.note) : null);
+    }));
+  }
+
+  function moveMonth(delta) {
+    calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + delta, 1);
+    renderCalendar();
+  }
+  $("calPrev").addEventListener("click", () => moveMonth(-1));
+  $("calNext").addEventListener("click", () => moveMonth(1));
+  $("calToday").addEventListener("click", () => {
+    selDay = startOfDay(new Date());
+    calMonth = new Date(selDay.getFullYear(), selDay.getMonth(), 1);
+    renderCalendar();
+  });
+
+  function renderTotals() {
+    const s = data.subjects;
+    const sum = (k) => s.reduce((a, x) => a + x[k], 0);
+    const overLimit = s.filter((x) => x.remaining != null && x.remaining < 0).length;
+    const unconfirmed = sum("unconfirmed");
+    const tiles = [
+      [sum("absent"), "hiányzás összesen", "var(--absent)"],
+      [sum("present"), "jelenlét", "var(--present)"],
+      [sum("excused"), "igazolt hiányzás", "var(--excused)"],
+      [unconfirmed, "megerősítésre vár", unconfirmed ? "var(--warn)" : null],
+      [overLimit, "tárgyban túllépve", overLimit ? "var(--absent)" : null],
+    ];
+    $("totals").replaceChildren(...tiles.map(([n, l, c]) =>
+      el("div", { class: "tile" }, el("div", { class: "n", style: c ? "color:" + c : "" }, n), el("div", { class: "l" }, l))));
+  }
+
+  function renderTypeFilter() {
+    const types = [...new Set(data.subjects.map((x) => x.type))];
+    if (types.length < 2) { $("typeFilter").replaceChildren(); return; }
+    $("typeFilter").replaceChildren(...types.map((t) => {
+      const cb = el("input", { type: "checkbox" });
+      cb.checked = typeSel.size === 0 || typeSel.has(t);
+      cb.addEventListener("change", () => {
+        if (typeSel.size === 0) typeSel = new Set(types);
+        cb.checked ? typeSel.add(t) : typeSel.delete(t);
+        if (typeSel.size === types.length) typeSel.clear();
+        renderSubjects();
+      });
+      return el("label", { class: "check" }, cb, t);
+    }));
+  }
+
+  function renderSubjects() {
+    const list = data.subjects.filter((x) => typeSel.size === 0 || typeSel.has(x.type));
+    if (!list.length) {
+      $("subjectGrid").replaceChildren(el("div", { class: "empty" }, "Még nincs lezajlott óra a statisztikában."));
+      return;
+    }
+    $("subjectGrid").replaceChildren(...list.map((s) => {
+      const total = s.present + s.absent + s.excused + s.undecided;
+      const seg = (n, c) => n ? el("span", { style: "width:" + (100 * n / total) + "%;background:" + c }) : null;
+      const chips = [el("span", { class: "chip" }, s.type)];
+      if (s.secured) chips.push(el("span", { class: "chip ok" }, "Megvan a jelenlét"));
+      if (s.remaining != null && s.remaining < 0) chips.push(el("span", { class: "chip bad" }, "Túllépve"));
+      if (s.unconfirmed) chips.push(el("span", { class: "chip warn" }, s.unconfirmed + " megerősítésre vár"));
+
+      let remaining;
+      if (s.limit == null) {
+        remaining = el("div", { class: "remaining sub" }, "Nincs megadva hiányzási korlát (az appban állítható).");
+      } else {
+        const r = s.remaining;
+        const color = r < 0 ? "var(--absent)" : r === 0 ? "var(--warn)" : "var(--present)";
+        const text = r < 0 ? (-r) + "-szer túllépve" : r === 0 ? "Többet nem hiányozhatsz" : "Még " + r + "× hiányozhatsz";
+        remaining = el("div", { class: "remaining" },
+          el("strong", { style: "color:" + color }, text),
+          el("span", { class: "sub" }, " · korlát: " + s.limit + (s.upcoming ? " · hátralévő óra: " + s.upcoming : "")));
+      }
+      const cnt = (n, label, c) => el("span", {}, el("span", { class: "dot", style: "background:" + c }), n + " " + label);
+      const card = el("div", { class: "card link", title: "Az órák megnyitása és jelölése" },
+        el("h3", {}, s.title),
+        el("div", {}, ...chips),
+        el("div", { class: "bar" }, seg(s.present, COLORS.PRESENT), seg(s.excused, COLORS.EXCUSED), seg(s.absent, COLORS.ABSENT), seg(s.undecided, COLORS.UNDECIDED)),
+        el("div", { class: "counts" },
+          cnt(s.present, "jelen", COLORS.PRESENT), cnt(s.absent, "hiányzás", COLORS.ABSENT),
+          s.excused ? cnt(s.excused, "igazolt", COLORS.EXCUSED) : null,
+          s.undecided ? cnt(s.undecided, "jelöletlen", COLORS.UNDECIDED) : null),
+        remaining);
+      card.addEventListener("click", () => {
+        $("fSubject").value = s.title;
+        $("fStatus").value = "";
+        $("q").value = "";
+        $("fPast").checked = true;
+        renderRows();
+        openTab("sessions");
+      });
+      return card;
+    }));
+  }
+
+  function renderSubjectOptions() {
+    const sel = $("fSubject");
+    const cur = sel.value;
+    const titles = [...new Set(data.sessions.map((x) => x.title))].sort((a, b) => a.localeCompare(b, "hu"));
+    sel.replaceChildren(el("option", { value: "" }, "Minden tárgy"), ...titles.map((t) => el("option", { value: t }, t)));
+    sel.value = titles.includes(cur) ? cur : "";
+  }
+
+  function renderRows() {
+    const q = $("q").value.trim().toLowerCase();
+    const subj = $("fSubject").value;
+    const st = $("fStatus").value;
+    const past = $("fPast").checked;
+    const now = Date.now();
+    const list = data.sessions
+      .filter((x) => !past || x.begin <= now)
+      .filter((x) => !subj || x.title === subj)
+      .filter((x) => !st || (st === "UNCONFIRMED" ? !x.confirmed && x.status !== "PENDING" : x.status === st))
+      .filter((x) => !q || (x.title + " " + x.location).toLowerCase().includes(q))
+      .sort((a, b) => past ? b.begin - a.begin : a.begin - b.begin);
+    $("rowsEmpty").hidden = list.length > 0;
+    $("rows").replaceChildren(...list.map((x) => {
+      const status = statusCell(x);
+      return el("tr", {},
+        el("td", {}, dateFmt.format(new Date(x.begin))),
+        el("td", {}, timeFmt.format(new Date(x.begin)) + "–" + timeFmt.format(new Date(x.end))),
+        el("td", {}, x.title),
+        el("td", {}, x.location || ""),
+        status,
+        el("td", { class: "note" }, x.note || ""));
+    }));
+  }
+
+  function openTab(name) {
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
+    ["subjects", "calendar", "sessions"].forEach((t) => { $(t).hidden = name !== t; });
+  }
+  document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => openTab(b.dataset.tab)));
+  ["q", "fSubject", "fStatus", "fPast"].forEach((id) => $(id).addEventListener("input", () => data && renderRows()));
+  $("refresh").addEventListener("click", load);
+
+  load();
+  pollTimer = setInterval(load, 30000);
+})();
+</script>
+</body>
+</html>

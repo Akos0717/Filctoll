@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Értesítési ikon (egyszínű): a Filctoll logó (pipa + filctoll) kicsinyítve 24dp-re. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- A 108-as vászon (22..86) tartalmát képezi a 24-es vászonra. -->
+    <group
+        android:scaleX="0.375"
+        android:scaleY="0.375"
+        android:translateX="-8.25"
+        android:translateY="-8.25">
+        <group
+            android:scaleX="0.8"
+            android:scaleY="0.8"
+            android:translateX="8.4"
+            android:translateY="13.2">
+            <path
+                android:pathData="M26,62 L38,74 L56,56"
+                android:strokeColor="#FFFFFF"
+                android:strokeWidth="8"
+                android:strokeLineCap="round"
+                android:strokeLineJoin="round" />
+            <group
+                android:rotation="45"
+                android:scaleX="0.5"
+                android:scaleY="0.5"
+                android:translateX="56"
+                android:translateY="56">
+                <group android:translateY="-37">
+                    <path
+                        android:fillColor="#FFFFFF"
+                        android:pathData="M-6.5,-37 H6.5 A2.5,2.5 0 0 1 9,-34.5 V14.5 A2.5,2.5 0 0 1 6.5,17 H-6.5 A2.5,2.5 0 0 1 -9,14.5 V-34.5 A2.5,2.5 0 0 1 -6.5,-37 Z M-6,21 L6,21 L3,31 L-3,31 Z M-3,31 L3,31 L1.2,37 L-1.2,37 Z" />
+                </group>
+            </group>
+        </group>
+    </group>
+</vector>

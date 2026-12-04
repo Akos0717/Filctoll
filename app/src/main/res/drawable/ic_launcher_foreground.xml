@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filctoll logó: filctoll, amely neonzöld pipát húz (adaptív ikon előtere, 108dp-s vászon).
+     A tartalom 80%-ra kicsinyítve, hogy kör alakú maszkban is legyen körülötte margó. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.8"
+        android:scaleY="0.8"
+        android:translateX="8.4"
+        android:translateY="13.2">
+        <!-- pipa (a toll tintája) -->
+        <path
+            android:pathData="M26,62 L38,74 L56,56"
+            android:strokeColor="#69F0AE"
+            android:strokeWidth="7"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <!-- filctoll: hegye a pipa végén, 45°-ban -->
+        <group
+            android:rotation="45"
+            android:scaleX="0.5"
+            android:scaleY="0.5"
+            android:translateX="56"
+            android:translateY="56">
+            <group android:translateY="-37">
+                <!-- záródugó -->
+                <path
+                    android:fillColor="#69F0AE"
+                    android:pathData="M-4.5,-37 H4.5 A1.5,1.5 0 0 1 6,-35.5 V-33.5 A1.5,1.5 0 0 1 4.5,-32 H-4.5 A1.5,1.5 0 0 1 -6,-33.5 V-35.5 A1.5,1.5 0 0 1 -4.5,-37 Z" />
+                <!-- test -->
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:pathData="M-6.5,-33 H6.5 A2.5,2.5 0 0 1 9,-30.5 V14.5 A2.5,2.5 0 0 1 6.5,17 H-6.5 A2.5,2.5 0 0 1 -9,14.5 V-30.5 A2.5,2.5 0 0 1 -6.5,-33 Z" />
+                <!-- gyűrű és kúp -->
+                <path
+                    android:fillColor="#CFD8DC"
+                    android:pathData="M-7.5,17 H7.5 V23 H-7.5 Z M-6,23 L6,23 L3,31 L-3,31 Z" />
+                <!-- hegy -->
+                <path
+                    android:fillColor="#69F0AE"
+                    android:pathData="M-3,31 L3,31 L1.2,37 L-1.2,37 Z" />
+            </group>
+        </group>
+    </group>
+</vector>
