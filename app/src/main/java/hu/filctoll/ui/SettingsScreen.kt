@@ -203,7 +203,8 @@ fun SettingsScreen(vm: MainViewModel) {
         item { SectionHeader("Helyszínek") }
         item {
             EmptyText(
-                "Az órák helyszínét a naptáresemény „Helyszín” mezőjéből keresi meg. Ha rosszul találja meg, " +
+                "Az órák helyszínét a naptáresemény „Helyszín” mezőjéből keresi meg – vagy kézzel is megadhatod: " +
+                    "koppints egy órára, és írd be a helyszínét (a tárgy minden ugyanilyen órájára érvényes). Ha rosszul találja meg, " +
                     "menj oda, és nyomd meg az „Itt vagyok most” gombot. Az alapértelmezett helyszínt akkor " +
                     "használja, ha egy órának nincs (vagy nem található) helyszíne."
             )

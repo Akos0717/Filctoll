@@ -354,6 +354,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { tracker.confirm(sessionId, attendance) }
     }
 
+    /** Az óra-dialógus mentése: állapot, és ha módosult, a helyszín. */
+    fun saveSession(session: Session, attendance: Attendance?, location: String?) {
+        confirm(session.id, attendance)
+        if (location != null) setLessonLocation(session, location)
+    }
+
+    /** Kézi helyszín az óra minden ismétlődéséhez (üres: vissza a naptár szerintire). */
+    fun setLessonLocation(session: Session, location: String) {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { tracker.setLessonLocation(session, location) }
+            _messages.tryEmit(
+                if (location.isBlank()) "Helyszín visszaállítva a naptár szerintire"
+                else "Helyszín mentve – a tárgy minden ilyen órájára érvényes"
+            )
+            syncNow(quiet = true)
+        }
+    }
+
     fun acceptAll() {
         viewModelScope.launch {
             tracker.acceptAll()

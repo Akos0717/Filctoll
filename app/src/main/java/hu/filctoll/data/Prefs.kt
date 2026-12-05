@@ -150,6 +150,28 @@ class Prefs private constructor(context: Context) {
 
     /** Az óra típusa: a kézi beállítás, különben az automatikusan felismert. */
     fun typeOf(title: String): CourseType = courseTypes.value[title] ?: CourseType.detect(title)
+
+    private val locationSp: SharedPreferences =
+        context.applicationContext.getSharedPreferences("lesson_locations", Context.MODE_PRIVATE)
+    private val _lessonLocations = MutableStateFlow(readLocations())
+
+    /** Kézzel megadott helyszínek ismétlődő órákhoz, [lessonKey] szerint. */
+    val lessonLocations: StateFlow<Map<String, String>> = _lessonLocations.asStateFlow()
+
+    private fun readLocations(): Map<String, String> =
+        locationSp.all.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap()
+
+    /** Üres [location]: vissza a naptár szerinti helyszínre. */
+    @Synchronized
+    fun setLessonLocation(title: String, begin: Long, location: String) {
+        val key = lessonKey(title, begin)
+        locationSp.edit { if (location.isBlank()) remove(key) else putString(key, location.trim()) }
+        _lessonLocations.value = readLocations()
+    }
+
+    /** A kézzel megadott helyszín, ha van ilyen az órához (minden héten ugyanazon a napon, ugyanakkor). */
+    fun lessonLocation(title: String, begin: Long): String? = lessonLocations.value[lessonKey(title, begin)]
+
     /** A legutóbb regisztrált geofence-készlet ujjlenyomata és ideje. */
     var geofenceSignature: String
         get() = sp.getString(K_GEOFENCE_SIG, "")!!
@@ -179,6 +201,16 @@ class Prefs private constructor(context: Context) {
         private const val K_WINDOW_DAYS = "window_days"
         private const val K_GEOFENCE_SIG = "geofence_signature"
         private const val K_GEOFENCE_AT = "geofence_registered_at"
+
+        /**
+         * Egy ismétlődő óra azonosítója: tárgycím + a hét napja + kezdési időpont. Így a kézi helyszín
+         * a tárgy minden ugyanilyen órájára (pl. minden kedd 10:15) vonatkozik, de a többi órájára nem.
+         */
+        fun lessonKey(title: String, begin: Long, zone: ZoneId = ZoneId.systemDefault()): String {
+            val t = Instant.ofEpochMilli(begin).atZone(zone)
+            val name = title.trim().lowercase().replace(Regex("\\s+"), " ")
+            return "$name|${t.dayOfWeek.value}|${t.hour * 60 + t.minute}"
+        }
 
         @Volatile
         private var instance: Prefs? = null

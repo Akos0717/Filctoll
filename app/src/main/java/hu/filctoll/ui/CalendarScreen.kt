@@ -137,8 +137,8 @@ fun CalendarScreen(vm: MainViewModel) {
         StatusDialog(
             session = s,
             onDismiss = { editing = null },
-            onSave = {
-                vm.confirm(s.id, it)
+            onSave = { attendance, location ->
+                vm.saveSession(s, attendance, location)
                 editing = null
             },
         )

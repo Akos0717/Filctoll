@@ -70,6 +70,8 @@ class Tracker(context: Context) {
             val past = !live && e.end <= now && e.begin >= historyFrom
             if (!live && !past) continue
 
+            // A kézzel megadott helyszín felülírja a naptárét (az ismétlődő óra minden alkalmánál).
+            val loc = prefs.lessonLocation(e.title, e.begin) ?: e.location
             val existing = db.sessions().find(e.eventId, e.begin)
             if (existing == null) {
                 seen += db.sessions().insert(
@@ -77,7 +79,7 @@ class Tracker(context: Context) {
                         eventId = e.eventId,
                         calendarId = e.calendarId,
                         title = e.title,
-                        location = e.location,
+                        location = loc,
                         begin = e.begin,
                         end = e.end,
                         detection = if (live) Detection.PENDING else Detection.UNKNOWN,
@@ -86,17 +88,17 @@ class Tracker(context: Context) {
                 )
             } else {
                 seen += existing.id
-                val changed = existing.title != e.title || existing.location != e.location ||
+                val changed = existing.title != e.title || existing.location != loc ||
                     existing.end != e.end || existing.calendarId != e.calendarId
                 val editable = existing.detection == Detection.PENDING ||
                     (existing.isBackfilled && existing.confirmed == null)
                 if (changed && editable) {
                     db.sessions().update(
-                        existing.copy(title = e.title, location = e.location, end = e.end, calendarId = e.calendarId)
+                        existing.copy(title = e.title, location = loc, end = e.end, calendarId = e.calendarId)
                     )
                 }
             }
-            if (live) resolver.ensure(e.location, now)
+            if (live) resolver.ensure(loc, now)
         }
 
         // Ami még el sem kezdődött és eltűnt a naptárból (törölték, áthelyezték, kiszűrted), azt töröljük.
@@ -176,6 +178,23 @@ class Tracker(context: Context) {
     suspend fun confirm(sessionId: Long, attendance: Attendance?) {
         db.sessions().confirm(sessionId, attendance)
         Notifications.cancel(context, sessionId)
+    }
+
+    /**
+     * Kézi helyszín az órához: a tárgy minden ugyanilyen (azonos napon, azonos időben kezdődő) órájára
+     * érvényes, a már betöltöttekre és a későbbiekre is. Üres [location]: vissza a naptár szerintire
+     * (a még nem kiértékelt órák a következő szinkronnál kapják vissza).
+     */
+    suspend fun setLessonLocation(session: Session, location: String) = mutex.withLock {
+        val loc = location.trim()
+        prefs.setLessonLocation(session.title, session.begin, loc)
+        if (loc.isEmpty()) return@withLock
+        val key = Prefs.lessonKey(session.title, session.begin)
+        db.sessions().withTitle(session.title)
+            .filter { it.location != loc && Prefs.lessonKey(it.title, it.begin) == key }
+            .forEach { db.sessions().update(it.copy(location = loc)) }
+        resolver.ensure(loc)
+        geofences.invalidate()
     }
 
     suspend fun acceptAll() {

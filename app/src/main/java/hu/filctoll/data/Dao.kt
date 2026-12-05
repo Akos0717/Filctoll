@@ -60,6 +60,9 @@ interface SessionDao {
     @Query("DELETE FROM sessions WHERE calendarId = :calendarId AND title = :title")
     suspend fun deleteIn(calendarId: Long, title: String): Int
 
+    @Query("SELECT * FROM sessions WHERE title = :title")
+    suspend fun withTitle(title: String): List<Session>
+
     @Query("SELECT COUNT(*) FROM sessions WHERE title = :title")
     suspend fun countWithTitle(title: String): Int
 

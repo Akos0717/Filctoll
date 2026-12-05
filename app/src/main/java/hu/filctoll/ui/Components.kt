@@ -9,7 +9,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -177,23 +180,37 @@ fun ConfirmCard(
     }
 }
 
-/** Állapot kézi beállítása / javítása. */
+/**
+ * Állapot kézi beállítása / javítása, és az óra helyszínének kézi megadása.
+ * [onSave] második paramétere az új helyszín, ha módosult (üres: vissza a naptár szerintire), különben null.
+ */
 @Composable
 fun StatusDialog(
     session: Session,
     onDismiss: () -> Unit,
-    onSave: (Attendance?) -> Unit,
+    onSave: (Attendance?, String?) -> Unit,
 ) {
     var selected by remember(session.id) { mutableStateOf(session.confirmed) }
+    var location by remember(session.id) { mutableStateOf(session.location) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(session.title) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(Format.dayAndTime(session.begin, session.end), style = MaterialTheme.typography.bodyMedium)
-                if (session.location.isNotBlank()) {
-                    Text(session.location, style = MaterialTheme.typography.bodySmall)
-                }
+                OutlinedTextField(
+                    value = location,
+                    onValueChange = { location = it.take(100) },
+                    label = { Text("Helyszín (terem vagy cím)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                Text(
+                    "Minden héten ugyanebben az időpontban lévő ilyen órára érvényes. " +
+                        "Üresen hagyva a naptár szerinti helyszín marad.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Text(
                     "Automatikus felismerés: ${detectionLabel(session.detection)}" +
                         (session.detectionNote?.let { "\n$it" } ?: ""),
@@ -207,7 +224,11 @@ fun StatusDialog(
                 RadioRow("Automatikus érték (nincs megerősítve)", selected == null) { selected = null }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(selected) }) { Text("Mentés") } },
+        confirmButton = {
+            TextButton(onClick = {
+                onSave(selected, location.trim().takeIf { it != session.location.trim() })
+            }) { Text("Mentés") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Mégse") } },
     )
 }
