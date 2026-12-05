@@ -16,8 +16,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // A versionCode minden kiadással nő, csökkenteni tilos (különben nem frissíthető rá).
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     buildTypes {
